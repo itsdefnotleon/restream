@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restream</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="auth" class="hidden">
+  <form id="authForm" class="card narrow">
+    <h1>Restream</h1>
+    <p id="authHint" class="muted"></p>
+    <label>Username <input name="username" required autocomplete="username"></label>
+    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <p class="error" id="authErr"></p>
+    <button type="submit" id="authBtn">Log in</button>
+  </form>
+</section>
+
+<section id="app" class="hidden">
+  <header>
+    <h1>Restream</h1>
+    <div class="row">
+      <button id="newBtn">+ Schedule stream</button>
+      <button id="logoutBtn" class="ghost">Log out</button>
+    </div>
+  </header>
+  <main id="jobs"></main>
+</section>
+
+<dialog id="jobDlg">
+  <form id="jobForm" method="dialog">
+    <h2 id="dlgTitle">Schedule stream</h2>
+    <fieldset><legend>Source</legend>
+      <label>Name <input name="name" required placeholder="Friday night show"></label>
+      <div class="grid2">
+        <label>Type
+          <select name="sourceType">
+            <option value="youtube">YouTube</option>
+            <option value="twitch">Twitch</option>
+            <option value="m3u">M3U / M3U8 (HLS)</option>
+            <option value="url">Direct stream URL</option>
+          </select>
+        </label>
+        <label>Stream URL <input name="sourceUrl" required placeholder="https://..."></label>
+      </div>
+      <div class="row"><button type="button" id="probeBtn" class="ghost small">Fetch metadata</button><span id="probeOut" class="muted"></span></div>
+    </fieldset>
+    <fieldset><legend>Schedule</legend>
+      <label class="check"><input type="checkbox" name="startNow"> Start immediately</label>
+      <div class="grid2">
+        <label>Start time <input type="datetime-local" name="startAt"></label>
+        <label>End time <span class="muted">(optional)</span> <input type="datetime-local" name="endAt"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Metadata</legend>
+      <label>Now-playing title <span class="muted">(blank = use YouTube/Twitch title)</span><input name="streamTitle"></label>
+      <div class="grid2">
+        <label>Station name <input name="stationName"></label>
+        <label>Genre <input name="genre"></label>
+      </div>
+      <label>Description <input name="description"></label>
+      <label class="check"><input type="checkbox" name="autoMetadata" checked> Keep title in sync with the YouTube/Twitch stream title</label>
+    </fieldset>
+    <fieldset><legend>Icecast / AzuraCast</legend>
+      <div class="grid3">
+        <label>Host <input name="ic_host" required placeholder="radio.example.com"></label>
+        <label>Port <input name="ic_port" type="number" value="8000"></label>
+        <label>Mount <input name="ic_mount" required placeholder="/live"></label>
+      </div>
+      <div class="grid2">
+        <label>Username <input name="ic_username" value="source"></label>
+        <label>Password <input name="ic_password" type="password" autocomplete="new-password"></label>
+      </div>
+      <div class="grid3">
+        <label>Format
+          <select name="ic_format"><option>mp3</option><option>aac</option><option>ogg</option><option>opus</option></select>
+        </label>
+        <label>Bitrate (kbps) <input name="ic_bitrate" type="number" value="128"></label>
+        <div>
+          <label class="check"><input type="checkbox" name="ic_tls"> TLS</label>
+          <label class="check"><input type="checkbox" name="ic_public"> Public listing</label>
+        </div>
+      </div>
+      <p class="muted small">AzuraCast: use a Streamer/DJ account as username &amp; password, port = the station's DJ port (e.g. 8005), mount = the DJ mount (usually <code>/</code>).</p>
+    </fieldset>
+    <p class="error" id="jobErr"></p>
+    <div class="row end">
+      <button type="button" class="ghost" id="cancelBtn">Cancel</button>
+      <button type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="logDlg">
+  <h2 id="logTitle">Log</h2>
+  <pre id="logBody"></pre>
+  <div class="row end"><button onclick="logDlg.close()">Close</button></div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

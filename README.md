@@ -1,0 +1,39 @@
+# Restream
+
+Web UI to schedule restreams of live streams (YouTube, Twitch, M3U/M3U8/HLS, or any direct URL) to an Icecast or AzuraCast server.
+
+![screenshot](screenshot.png)
+
+## Features
+- One admin account, created on first visit (bcrypt-hashed, session login).
+- Schedule a stream with a start time and an optional end time, or start immediately.
+- YouTube/Twitch: title and channel fetched with yt-dlp and used as the Icecast now-playing title; the title is re-checked every 2 minutes and pushed to Icecast if it changes (can be turned off or overridden).
+- Icecast/AzuraCast settings per stream: host, port, mount, username, password, format (mp3/aac/ogg/opus), bitrate, TLS, public listing.
+- Dashboard: countdown to start, uptime, progress toward end time, bitrate, speed, data sent, per-stream log.
+- Auto-retry every 10 s if the source or server drops; running streams resume after a restart.
+
+## Run
+With Docker:
+```sh
+docker compose up -d --build
+```
+Without Docker (needs `ffmpeg` and `yt-dlp` on PATH, Node 18+):
+```sh
+npm install
+npm start
+```
+Open http://localhost:3000 and create the admin account.
+
+Data (admin, schedules, logs) is kept in `data/db.json` (`DATA_DIR` to change). `PORT`, `FFMPEG_PATH` and `YTDLP_PATH` can be set via environment variables.
+
+## AzuraCast
+Create a Streamer/DJ account for the station, then use:
+- Host: your AzuraCast domain
+- Port: the station's DJ port (e.g. `8005`; see *Streamers/DJs → Connection Information*)
+- Mount: the DJ mount point (usually `/`)
+- Username / password: the streamer's credentials
+
+## Notes
+- Keep yt-dlp up to date (`pip install -U yt-dlp`, or rebuild the image): YouTube and Twitch change often.
+- Only audio is sent (Icecast is audio-only).
+- Put it behind HTTPS (reverse proxy) if exposed to the internet.

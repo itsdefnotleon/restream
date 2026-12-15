@@ -22,6 +22,7 @@
     <h1>Restream</h1>
     <div class="row">
       <button id="newBtn">+ Schedule stream</button>
+      <button id="testBtn" class="ghost">Test yt-dlp</button>
       <button id="logoutBtn" class="ghost">Log out</button>
     </div>
   </header>
@@ -90,6 +91,17 @@
       <button type="submit">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="testDlg">
+  <h2>Test yt-dlp</h2>
+  <p class="muted small">Checks that yt-dlp and ffmpeg are installed and that this server can open a YouTube/Twitch stream. Leave the URL empty to only check the versions.</p>
+  <form id="testForm" class="row">
+    <input name="url" placeholder="https://www.youtube.com/watch?v=... or https://twitch.tv/..." style="flex:1">
+    <button type="submit">Run test</button>
+  </form>
+  <pre id="testOut">No test run yet.</pre>
+  <div class="row end"><button class="ghost" onclick="testDlg.close()">Close</button></div>
 </dialog>
 
 <dialog id="logDlg">

@@ -156,3 +156,22 @@ form.onsubmit = async (e) => {
   setInterval(refresh, 3000);
   setInterval(() => { if (!$('#app').classList.contains('hidden')) render(); }, 1000);
 })();
+
+// ---------- yt-dlp test ----------
+$('#testBtn').onclick = () => $('#testDlg').showModal();
+$('#testForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const out = $('#testOut'), url = e.target.elements.url.value.trim();
+  out.textContent = url ? 'Testing… (this can take up to a minute)' : 'Checking versions…';
+  try {
+    const r = await api('/test-ytdlp', { method: 'POST', body: { url } });
+    const lines = [`yt-dlp:  ${r.ytdlp}`, `ffmpeg:  ${r.ffmpeg}`];
+    if (url) {
+      lines.push('');
+      if (r.ok) lines.push(`✅ Works (${r.seconds}s)`, `Title:   ${r.title}`, `Channel: ${r.channel}`,
+        `Live:    ${r.isLive ? 'yes' : 'no'}`, `Format:  ${r.format}`, `Media URL check: ${r.mediaReachable ?? 'n/a'}`);
+      else lines.push(`❌ Failed${r.seconds ? ` (${r.seconds}s)` : ''}`, r.error, ...(r.hint ? ['', 'Hint: ' + r.hint] : []));
+    }
+    out.textContent = lines.join('\n');
+  } catch (err) { out.textContent = 'Error: ' + err.message; }
+};

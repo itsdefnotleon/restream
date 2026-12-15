@@ -154,5 +154,52 @@ app.post('/api/probe', auth, async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
+// Diagnostics: tool versions + a test resolve of a URL with yt-dlp.
+const { execFile } = require('child_process');
+const run = (cmd, args, timeout = 60_000) => new Promise((resolve) => {
+  execFile(cmd, args, { timeout, maxBuffer: 64 * 1024 * 1024 }, (err, out, errOut) =>
+    resolve({ ok: !err, out: (out || '').trim(), err: (errOut || (err && err.message) || '').trim() }));
+});
+
+app.post('/api/test-ytdlp', auth, async (req, res) => {
+  const url = (req.body && req.body.url || '').trim();
+  const [yt, ff] = await Promise.all([
+    run(process.env.YTDLP_PATH || 'yt-dlp', ['--version'], 15_000),
+    run(process.env.FFMPEG_PATH || 'ffmpeg', ['-version'], 15_000),
+  ]);
+  const result = {
+    ytdlp: yt.ok ? yt.out : 'NOT FOUND: ' + yt.err,
+    ffmpeg: ff.ok ? ff.out.split('\n')[0] : 'NOT FOUND: ' + ff.err,
+  };
+  if (!url) return res.json(result);
+  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ ...result, error: 'URL must start with http(s)://' });
+  const started = Date.now();
+  const r = await run(process.env.YTDLP_PATH || 'yt-dlp',
+    ['--no-playlist', '--no-warnings', '-f', 'bestaudio/best', '--dump-single-json', url]);
+  result.seconds = ((Date.now() - started) / 1000).toFixed(1);
+  if (!r.ok) {
+    const msg = r.err.split('\n').filter(Boolean).pop() || 'yt-dlp failed';
+    let hint = '';
+    if (/sign in to confirm|not a bot/i.test(msg)) hint = 'YouTube is blocking this server\'s IP address. Try updating yt-dlp (redeploy) or route it through a proxy.';
+    else if (/offline|not currently live|is not live/i.test(msg)) hint = 'The channel is not live right now.';
+    else if (/unsupported url/i.test(msg)) hint = 'yt-dlp does not recognise this URL. For M3U/HLS use the M3U source type instead.';
+    return res.json({ ...result, ok: false, error: msg, hint });
+  }
+  try {
+    const info = JSON.parse(r.out);
+    // Check the actual media URL answers from here, not just the page.
+    let reachable = null;
+    if (info.url) {
+      try {
+        const h = await fetch(info.url, { method: 'GET', headers: { Range: 'bytes=0-1023', ...(info.http_headers || {}) }, signal: AbortSignal.timeout(15_000) });
+        reachable = `HTTP ${h.status}`; h.body && h.body.cancel();
+      } catch (e) { reachable = 'failed: ' + e.message; }
+    }
+    res.json({ ...result, ok: true, title: info.fulltitle || info.title, channel: info.uploader || info.channel,
+      isLive: !!info.is_live, format: [info.format_id, info.acodec, info.abr && info.abr + 'k', info.protocol].filter(Boolean).join(' / '),
+      mediaReachable: reachable });
+  } catch (e) { res.json({ ...result, ok: false, error: 'Could not parse yt-dlp output: ' + e.message }); }
+});
+
 runner.init();
 app.listen(PORT, () => console.log(`Restream UI on http://localhost:${PORT}`));

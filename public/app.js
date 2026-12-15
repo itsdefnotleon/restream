@@ -5,7 +5,7 @@ async function api(path, opts = {}) {
   const r = await fetch('/api' + path, { headers: { 'Content-Type': 'application/json' }, ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined });
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && path !== '/login') { showAuth(false); throw new Error('Not logged in'); }
+  if (r.status === 401 && path !== '/login') { if (!$('#app').classList.contains('hidden')) showAuth(false); throw new Error('Not logged in'); }
   if (!r.ok) throw new Error(data.error || r.statusText);
   return data;
 }
@@ -37,6 +37,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { method: 'POST' })
 
 // ---------- jobs list ----------
 async function refresh() {
+  if ($('#app').classList.contains('hidden')) return; // not logged in: nothing to poll
   try { const d = await api('/jobs'); serverSkew = d.now - Date.now(); jobs = d.jobs; render(); } catch {}
 }
 

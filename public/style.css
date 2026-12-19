@@ -40,3 +40,4 @@ pre { background:#0b0c10; padding:12px; border-radius:6px; max-height:60vh; over
 .icecast-only { display:grid; gap:10px; }
 label .icecast-only, label .azura-only { display:inline; }
 .ok { color:var(--ok); }
+.warn { margin:16px 24px 0; padding:12px 16px; border:1px solid var(--warn); border-radius:8px; color:var(--warn); background:rgba(231,169,59,.08); }

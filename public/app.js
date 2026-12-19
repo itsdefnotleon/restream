@@ -184,6 +184,7 @@ form.onsubmit = async (e) => {
 // ---------- boot ----------
 (async () => {
   const me = await api('/me');
+  if (me.ephemeral) $('#volWarn').classList.remove('hidden');
   if (me.user) showApp(); else showAuth(me.setupNeeded);
   setInterval(refresh, 3000);
   setInterval(() => { if (!$('#app').classList.contains('hidden')) render(); }, 1000);

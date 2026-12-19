@@ -20,7 +20,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const auth = (req, res, next) => (req.session.user ? next() : res.status(401).json({ error: 'Not logged in' }));
 
 // ---------- auth ----------
-app.get('/api/me', (req, res) => res.json({ setupNeeded: !db.state.admin, user: req.session.user || null }));
+app.get('/api/me', (req, res) => res.json({ setupNeeded: !db.state.admin, user: req.session.user || null, ephemeral: db.EPHEMERAL }));
 
 app.post('/api/setup', async (req, res) => {
   if (db.state.admin) return res.status(400).json({ error: 'Admin already exists' });

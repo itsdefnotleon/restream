@@ -27,7 +27,7 @@ npm start
 ```
 Open http://localhost:3000 and create the admin account.
 
-Data (admin, schedules, logs) is kept in `data/db.json` (`DATA_DIR` to change). `PORT`, `FFMPEG_PATH` and `YTDLP_PATH` can be set via environment variables.
+Data (admin, schedules, logs) is kept in `data/db.json` (`DATA_DIR` to change). **On Railway, attach a Volume** (mount path `/data`): without one everything is wiped on each deploy, and the app shows a warning banner. If a volume is attached, the app uses its mount path automatically.
 
 ## AzuraCast
 Create a Streamer/DJ account for the station, then use:

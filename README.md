@@ -11,6 +11,7 @@ Web UI to schedule restreams of live streams (YouTube, Twitch, M3U/M3U8/HLS, or 
 - Icecast/AzuraCast settings per stream: host, port, mount, username, password, format (mp3/aac/ogg/opus), bitrate, TLS, public listing.
 - Dashboard: countdown to start, uptime, progress toward end time, bitrate, speed, data sent, per-stream log.
 - "Test yt-dlp" button: shows the installed yt-dlp and ffmpeg versions and tries a YouTube/Twitch URL from the server, to check it is not blocked (useful on Railway and other cloud hosts).
+- Optional "end when the source stream ends" for YouTube/Twitch: when the broadcast is over, the job finishes instead of retrying.
 - Auto-retry every 10 s if the source or server drops; running streams resume after a restart.
 
 ## Run

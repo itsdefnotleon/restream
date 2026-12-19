@@ -57,7 +57,7 @@ function card(j) {
     headline = j.status === 'live' ? 'On air ' + dur(rt.uptime || 0)
       : j.status === 'starting' ? 'Connecting…' : j.status === 'waiting' ? 'Waiting for stream to go live…' : 'Retrying in ' + dur(((j.retryAt || t) - t) / 1000);
     if (j.endAt) { pct = Math.min(100, (t - j.startAt) / (j.endAt - j.startAt) * 100); sub = 'Ends in ' + dur((j.endAt - t) / 1000) + ' (' + fmtTime(j.endAt) + ')'; }
-    else sub = 'No end time — runs until stopped';
+    else sub = j.endWithSource !== false && ['youtube', 'twitch'].includes(j.sourceType) ? 'Ends when the source stream ends' : 'No end time — runs until stopped';
   } else {
     headline = j.status === 'finished' ? 'Finished' : 'Stopped';
     sub = 'Scheduled ' + fmtTime(j.startAt);
@@ -111,6 +111,7 @@ function openForm(id) {
   if (!j && jobs.length) { const last = jobs[jobs.length - 1].icecast; Object.assign(v, { ic_host: last.host, ic_port: last.port, ic_mount: last.mount, ic_username: last.username, ic_format: last.format, ic_bitrate: last.bitrate }); }
   for (const [k, val] of Object.entries(v)) if (form.elements[k] && val != null) form.elements[k].value = val;
   form.elements.autoMetadata.checked = j ? j.autoMetadata !== false : true;
+  form.elements.endWithSource.checked = j ? j.endWithSource !== false : true;
   form.elements.ic_tls.checked = !!(j && j.icecast.tls);
   form.elements.ic_public.checked = !!(j && j.icecast.public);
   $('#jobDlg').showModal();
@@ -141,7 +142,7 @@ form.onsubmit = async (e) => {
     startAt: f.startAt.value ? new Date(f.startAt.value).toISOString() : null,
     endAt: f.endAt.value ? new Date(f.endAt.value).toISOString() : null,
     streamTitle: f.streamTitle.value, stationName: f.stationName.value, genre: f.genre.value, description: f.description.value,
-    autoMetadata: f.autoMetadata.checked,
+    autoMetadata: f.autoMetadata.checked, endWithSource: f.endWithSource.checked,
     icecast: { host: f.ic_host.value, port: f.ic_port.value, mount: f.ic_mount.value, username: f.ic_username.value,
       password: f.ic_password.value, format: f.ic_format.value, bitrate: f.ic_bitrate.value, tls: f.ic_tls.checked, public: f.ic_public.checked },
   };

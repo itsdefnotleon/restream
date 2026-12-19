@@ -83,6 +83,7 @@ function validate(b, existing) {
       description: b.description || '',
       genre: b.genre || '',
       autoMetadata: b.autoMetadata !== false,
+      endWithSource: b.endWithSource !== false,
       icecast: {
         host: String(ic.host).trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''),
         port: Number(ic.port) || 8000,

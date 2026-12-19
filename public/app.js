@@ -52,7 +52,7 @@ function card(j) {
   let headline = '', sub = '', pct = null;
   if (j.status === 'scheduled') {
     headline = 'Starts in ' + dur((j.startAt - t) / 1000);
-    sub = fmtTime(j.startAt) + (j.endAt ? ' → ' + fmtTime(j.endAt) : ' → until stopped');
+    sub = fmtTime(j.startAt) + (j.endAt ? ' → ' + fmtTime(j.endAt) : j.endWithSource !== false && ['youtube', 'twitch'].includes(j.sourceType) ? ' → until the stream ends' : ' → until stopped');
   } else if (['live', 'starting', 'waiting', 'retrying'].includes(j.status)) {
     headline = j.status === 'live' ? 'On air ' + dur(rt.uptime || 0)
       : j.status === 'starting' ? 'Connecting…' : j.status === 'waiting' ? 'Waiting for stream to go live…' : 'Retrying in ' + dur(((j.retryAt || t) - t) / 1000);

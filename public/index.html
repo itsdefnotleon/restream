@@ -56,22 +56,32 @@
       <label class="check"><input type="checkbox" name="endWithSource" checked> End automatically when the YouTube/Twitch stream ends</label>
     </fieldset>
     <fieldset><legend>Metadata</legend>
-      <label>Now-playing title <span class="muted">(blank = use YouTube/Twitch title)</span><input name="streamTitle"></label>
-      <div class="grid2">
-        <label>Station name <input name="stationName"></label>
-        <label>Genre <input name="genre"></label>
+      <div class="azura-only grid2">
+        <label>Artist <span class="muted">(blank = channel name)</span><input name="artist"></label>
+        <label>Title <span class="muted">(blank = stream title)</span><input name="title"></label>
       </div>
-      <label>Description <input name="description"></label>
+      <p class="azura-only muted small">Sent to AzuraCast as <b>Artist - Title</b>.</p>
+      <div class="icecast-only">
+        <label>Now-playing title <span class="muted">(blank = use YouTube/Twitch title)</span><input name="streamTitle"></label>
+        <div class="grid2">
+          <label>Station name <input name="stationName"></label>
+          <label>Genre <input name="genre"></label>
+        </div>
+        <label>Description <input name="description"></label>
+      </div>
       <label class="check"><input type="checkbox" name="autoMetadata" checked> Keep title in sync with the YouTube/Twitch stream title</label>
     </fieldset>
-    <fieldset><legend>Icecast / AzuraCast</legend>
+    <fieldset><legend>Server</legend>
+      <label>Server type
+        <select name="ic_type"><option value="icecast">Icecast</option><option value="azuracast">AzuraCast</option></select>
+      </label>
       <div class="grid3">
         <label>Host <input name="ic_host" required placeholder="radio.example.com"></label>
         <label>Port <input name="ic_port" type="number" value="8000"></label>
         <label>Mount <input name="ic_mount" required placeholder="/live"></label>
       </div>
       <div class="grid2">
-        <label>Username <input name="ic_username" value="source"></label>
+        <label><span class="icecast-only">Username</span><span class="azura-only">Streamer/DJ username</span> <input name="ic_username" value="source"></label>
         <label>Password <input name="ic_password" type="password" autocomplete="new-password"></label>
       </div>
       <div class="grid3">
@@ -81,10 +91,11 @@
         <label>Bitrate (kbps) <input name="ic_bitrate" type="number" value="128"></label>
         <div>
           <label class="check"><input type="checkbox" name="ic_tls"> TLS</label>
-          <label class="check"><input type="checkbox" name="ic_public"> Public listing</label>
+          <label class="check icecast-only"><input type="checkbox" name="ic_public"> Public listing</label>
         </div>
       </div>
-      <p class="muted small">AzuraCast: use a Streamer/DJ account as username &amp; password, port = the station's DJ port (e.g. 8005), mount = the DJ mount (usually <code>/</code>).</p>
+      <div class="row"><button type="button" id="icTestBtn" class="ghost small">Test connection</button><span id="icTestOut" class="muted small"></span></div>
+      <p class="muted small azura-only">AzuraCast: use a Streamer/DJ account as username &amp; password, port = the station's DJ port (e.g. 8005), mount = the DJ mount (usually <code>/</code>).</p>
     </fieldset>
     <p class="error" id="jobErr"></p>
     <div class="row end">

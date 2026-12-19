@@ -103,22 +103,48 @@ function openForm(id) {
   const j = editing;
   const v = j ? {
     name: j.name, sourceType: j.sourceType, sourceUrl: j.sourceUrl, startAt: toLocalInput(j.startAt), endAt: toLocalInput(j.endAt),
+    artist: j.artist, title: j.title, ic_type: j.icecast.type || 'icecast',
     streamTitle: j.streamTitle, stationName: j.stationName, genre: j.genre, description: j.description,
     ic_host: j.icecast.host, ic_port: j.icecast.port, ic_mount: j.icecast.mount, ic_username: j.icecast.username,
     ic_password: j.icecast.password, ic_format: j.icecast.format, ic_bitrate: j.icecast.bitrate,
   } : { startAt: toLocalInput(Date.now() + 5 * 60000) };
   // Prefill Icecast settings from the most recent job for convenience.
-  if (!j && jobs.length) { const last = jobs[jobs.length - 1].icecast; Object.assign(v, { ic_host: last.host, ic_port: last.port, ic_mount: last.mount, ic_username: last.username, ic_format: last.format, ic_bitrate: last.bitrate }); }
+  if (!j && jobs.length) { const last = jobs[jobs.length - 1].icecast; Object.assign(v, { ic_type: last.type || 'icecast', ic_host: last.host, ic_port: last.port, ic_mount: last.mount, ic_username: last.username, ic_format: last.format, ic_bitrate: last.bitrate }); }
   for (const [k, val] of Object.entries(v)) if (form.elements[k] && val != null) form.elements[k].value = val;
   form.elements.autoMetadata.checked = j ? j.autoMetadata !== false : true;
   form.elements.endWithSource.checked = j ? j.endWithSource !== false : true;
   form.elements.ic_tls.checked = !!(j && j.icecast.tls);
   form.elements.ic_public.checked = !!(j && j.icecast.public);
+  $('#icTestOut').textContent = ''; applyType(false);
   $('#jobDlg').showModal();
 }
 $('#newBtn').onclick = () => openForm();
 $('#cancelBtn').onclick = () => $('#jobDlg').close();
 form.elements.startNow.onchange = (e) => { form.elements.startAt.disabled = e.target.checked; };
+
+// Server type: AzuraCast hides Icecast-only fields and suggests its usual DJ settings.
+function applyType(changed) {
+  const az = form.elements.ic_type.value === 'azuracast';
+  form.classList.toggle('azura', az);
+  if (changed && az) {
+    if (form.elements.ic_port.value === '8000') form.elements.ic_port.value = '8005';
+    if (!form.elements.ic_mount.value || form.elements.ic_mount.value === '/live') form.elements.ic_mount.value = '/';
+    if (form.elements.ic_username.value === 'source') form.elements.ic_username.value = '';
+  }
+}
+form.elements.ic_type.onchange = () => applyType(true);
+
+$('#icTestBtn').onclick = async () => {
+  const f = form.elements, out = $('#icTestOut');
+  out.className = 'muted small'; out.textContent = 'Connecting… (about 5 seconds)';
+  try {
+    const r = await api('/test-icecast', { method: 'POST', body: { jobId: editing && editing.id, icecast: {
+      type: f.ic_type.value, host: f.ic_host.value, port: f.ic_port.value, mount: f.ic_mount.value, username: f.ic_username.value,
+      password: f.ic_password.value, format: f.ic_format.value, bitrate: f.ic_bitrate.value, tls: f.ic_tls.checked } } });
+    if (r.ok) { out.className = 'ok small'; out.textContent = '✅ Connected and sent audio successfully.'; }
+    else { out.className = 'error small'; out.textContent = '❌ ' + (r.hint ? r.hint + ' ' : '') + '(' + r.error + ')'; }
+  } catch (e) { out.className = 'error small'; out.textContent = '❌ ' + e.message; }
+};
 
 $('#probeBtn').onclick = async () => {
   const out = $('#probeOut');
@@ -130,6 +156,8 @@ $('#probeBtn').onclick = async () => {
     out.textContent = `${m.channel} — ${m.title}` + (m.isLive ? ' (LIVE)' : m.upcoming ? ` (upcoming${m.startsAt ? ', starts ' + fmtTime(m.startsAt) : ''})` : ' (not live right now)');
     if (m.upcoming && m.startsAt && !form.elements.startNow.checked && !editing) form.elements.startAt.value = toLocalInput(m.startsAt);
     if (!form.elements.stationName.value) form.elements.stationName.value = m.channel;
+    if (!form.elements.artist.value) form.elements.artist.placeholder = m.channel;
+    if (!form.elements.title.value) form.elements.title.placeholder = m.title;
   } catch (e) { out.textContent = 'Error: ' + e.message; }
 };
 
@@ -141,9 +169,10 @@ form.onsubmit = async (e) => {
     startNow: f.startNow.checked,
     startAt: f.startAt.value ? new Date(f.startAt.value).toISOString() : null,
     endAt: f.endAt.value ? new Date(f.endAt.value).toISOString() : null,
+    artist: f.artist.value, title: f.title.value,
     streamTitle: f.streamTitle.value, stationName: f.stationName.value, genre: f.genre.value, description: f.description.value,
     autoMetadata: f.autoMetadata.checked, endWithSource: f.endWithSource.checked,
-    icecast: { host: f.ic_host.value, port: f.ic_port.value, mount: f.ic_mount.value, username: f.ic_username.value,
+    icecast: { type: f.ic_type.value, host: f.ic_host.value, port: f.ic_port.value, mount: f.ic_mount.value, username: f.ic_username.value,
       password: f.ic_password.value, format: f.ic_format.value, bitrate: f.ic_bitrate.value, tls: f.ic_tls.checked, public: f.ic_public.checked },
   };
   try {

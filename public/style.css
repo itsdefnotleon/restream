@@ -35,3 +35,8 @@ pre { background:#0b0c10; padding:12px; border-radius:6px; max-height:60vh; over
 .meta { display:flex; gap:10px; align-items:center; margin:8px 0; } .meta img { width:64px; height:36px; object-fit:cover; border-radius:4px; }
 .errline { color:var(--bad); font-size:12px; word-break:break-word; }
 .empty { color:var(--muted); grid-column:1/-1; text-align:center; padding:60px; }
+
+#jobForm.azura .icecast-only, #jobForm:not(.azura) .azura-only { display:none !important; }
+.icecast-only { display:grid; gap:10px; }
+label .icecast-only, label .azura-only { display:inline; }
+.ok { color:var(--ok); }

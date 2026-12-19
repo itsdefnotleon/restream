@@ -79,12 +79,15 @@ function validate(b, existing) {
       sourceUrl: String(b.sourceUrl).trim(),
       startAt, endAt,
       streamTitle: b.streamTitle || '',
+      artist: b.artist || '',
+      title: b.title || '',
       stationName: b.stationName || '',
       description: b.description || '',
       genre: b.genre || '',
       autoMetadata: b.autoMetadata !== false,
       endWithSource: b.endWithSource !== false,
       icecast: {
+        type: ic.type === 'azuracast' ? 'azuracast' : 'icecast',
         host: String(ic.host).trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''),
         port: Number(ic.port) || 8000,
         mount: ic.mount.startsWith('/') ? ic.mount : '/' + ic.mount,
@@ -153,6 +156,18 @@ app.post('/api/probe', auth, async (req, res) => {
     const meta = await runner.fetchSourceMeta({ sourceType, sourceUrl });
     res.json(meta || {});
   } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
+app.post('/api/test-icecast', auth, async (req, res) => {
+  const ic = { ...(req.body && req.body.icecast || {}) };
+  const existing = req.body && req.body.jobId ? runner.job(req.body.jobId) : null;
+  if (!ic.password || ic.password === '••••••••') ic.password = existing ? existing.icecast.password : '';
+  if (!ic.host || !ic.mount) return res.status(400).json({ error: 'Host and mount are required' });
+  if (!ic.password) return res.status(400).json({ error: 'Password is required' });
+  ic.host = String(ic.host).trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  ic.port = Number(ic.port) || 8000;
+  if (!ic.mount.startsWith('/')) ic.mount = '/' + ic.mount;
+  res.json(await runner.testIcecast(ic));
 });
 
 // Diagnostics: tool versions + a test resolve of a URL with yt-dlp.

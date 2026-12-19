@@ -25,7 +25,7 @@ legend { padding:0 6px; color:var(--muted); }
 pre { background:#0b0c10; padding:12px; border-radius:6px; max-height:60vh; overflow:auto; font-size:12px; white-space:pre-wrap; }
 .job h3 { margin:0; font-size:16px; } .job .src { color:var(--muted); font-size:12px; word-break:break-all; margin:4px 0 10px; }
 .badge { font-size:11px; padding:2px 8px; border-radius:999px; text-transform:uppercase; letter-spacing:.04em; border:1px solid currentColor; }
-.s-scheduled { color:var(--acc); } .s-starting, .s-retrying { color:var(--warn); } .s-live { color:var(--ok); }
+.s-scheduled { color:var(--acc); } .s-starting, .s-waiting, .s-retrying { color:var(--warn); } .s-live { color:var(--ok); }
 .s-finished, .s-stopped { color:var(--muted); }
 .s-live::before { content:"● "; animation:blink 1.2s infinite; } @keyframes blink { 50% { opacity:.2 } }
 .big { font-size:26px; font-variant-numeric:tabular-nums; margin:6px 0; }

@@ -175,7 +175,7 @@ app.post('/api/test-ytdlp', auth, async (req, res) => {
   if (!/^https?:\/\//i.test(url)) return res.status(400).json({ ...result, error: 'URL must start with http(s)://' });
   const started = Date.now();
   const r = await run(process.env.YTDLP_PATH || 'yt-dlp',
-    ['--no-playlist', '--no-warnings', '-f', 'bestaudio/best', '--dump-single-json', url]);
+    ['--no-playlist', '--no-warnings', '--ignore-no-formats-error', '-f', 'bestaudio/best', '--dump-single-json', url]);
   result.seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (!r.ok) {
     const msg = r.err.split('\n').filter(Boolean).pop() || 'yt-dlp failed';
@@ -194,6 +194,11 @@ app.post('/api/test-ytdlp', auth, async (req, res) => {
         const h = await fetch(info.url, { method: 'GET', headers: { Range: 'bytes=0-1023', ...(info.http_headers || {}) }, signal: AbortSignal.timeout(15_000) });
         reachable = `HTTP ${h.status}`; h.body && h.body.cancel();
       } catch (e) { reachable = 'failed: ' + e.message; }
+    }
+    if (info.live_status === 'is_upcoming') {
+      const at = info.release_timestamp ? new Date(info.release_timestamp * 1000) : null;
+      return res.json({ ...result, ok: true, upcoming: true, startsAt: at && at.getTime(), title: info.fulltitle || info.title,
+        channel: info.uploader || info.channel });
     }
     res.json({ ...result, ok: true, title: info.fulltitle || info.title, channel: info.uploader || info.channel,
       isLive: !!info.is_live, format: [info.format_id, info.acodec, info.abr && info.abr + 'k', info.protocol].filter(Boolean).join(' / '),

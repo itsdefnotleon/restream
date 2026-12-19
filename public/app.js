@@ -53,9 +53,9 @@ function card(j) {
   if (j.status === 'scheduled') {
     headline = 'Starts in ' + dur((j.startAt - t) / 1000);
     sub = fmtTime(j.startAt) + (j.endAt ? ' → ' + fmtTime(j.endAt) : ' → until stopped');
-  } else if (['live', 'starting', 'retrying'].includes(j.status)) {
+  } else if (['live', 'starting', 'waiting', 'retrying'].includes(j.status)) {
     headline = j.status === 'live' ? 'On air ' + dur(rt.uptime || 0)
-      : j.status === 'starting' ? 'Connecting…' : 'Retrying in ' + dur(((j.retryAt || t) - t) / 1000);
+      : j.status === 'starting' ? 'Connecting…' : j.status === 'waiting' ? 'Waiting for stream to go live…' : 'Retrying in ' + dur(((j.retryAt || t) - t) / 1000);
     if (j.endAt) { pct = Math.min(100, (t - j.startAt) / (j.endAt - j.startAt) * 100); sub = 'Ends in ' + dur((j.endAt - t) / 1000) + ' (' + fmtTime(j.endAt) + ')'; }
     else sub = 'No end time — runs until stopped';
   } else {
@@ -63,13 +63,13 @@ function card(j) {
     sub = 'Scheduled ' + fmtTime(j.startAt);
   }
   const m = j.sourceMeta;
-  const stats = ['live', 'starting'].includes(j.status) ? `<div class="stats">
+  const stats = ['live'].includes(j.status) ? `<div class="stats">
       <div><span>Uptime</span><b>${dur(rt.uptime || 0)}</b></div>
       <div><span>Bitrate</span><b>${esc(rt.bitrate || '—')}</b></div>
       <div><span>Speed</span><b>${esc(rt.speed || '—')}</b></div>
       <div><span>Sent</span><b>${rt.sentKB ? (rt.sentKB / 1024).toFixed(1) + ' MB' : '—'}</b></div></div>` : '';
   const err = (j.status === 'retrying' || j.status === 'stopped') && j.lastError ? `<div class="errline">${esc(j.lastError)}</div>` : '';
-  const active = ['live', 'starting', 'retrying'].includes(j.status);
+  const active = ['live', 'starting', 'waiting', 'retrying'].includes(j.status);
   return `<div class="card job">
     <div class="row" style="justify-content:space-between"><h3>${esc(j.name)}</h3><span class="badge s-${j.status}">${j.status}</span></div>
     <div class="src">${esc(j.sourceType.toUpperCase())} · ${esc(j.sourceUrl)}<br>→ ${j.icecast.tls ? 'https' : 'http'}://${esc(j.icecast.host)}:${j.icecast.port}${esc(j.icecast.mount)} (${esc(j.icecast.format)} ${j.icecast.bitrate}k)</div>
@@ -126,7 +126,8 @@ $('#probeBtn').onclick = async () => {
   out.textContent = 'Fetching…';
   try {
     const m = await api('/probe', { method: 'POST', body: { sourceType, sourceUrl: form.elements.sourceUrl.value } });
-    out.textContent = `${m.channel} — ${m.title}${m.isLive ? ' (LIVE)' : ' (not live right now)'}`;
+    out.textContent = `${m.channel} — ${m.title}` + (m.isLive ? ' (LIVE)' : m.upcoming ? ` (upcoming${m.startsAt ? ', starts ' + fmtTime(m.startsAt) : ''})` : ' (not live right now)');
+    if (m.upcoming && m.startsAt && !form.elements.startNow.checked && !editing) form.elements.startAt.value = toLocalInput(m.startsAt);
     if (!form.elements.stationName.value) form.elements.stationName.value = m.channel;
   } catch (e) { out.textContent = 'Error: ' + e.message; }
 };
@@ -169,7 +170,9 @@ $('#testForm').onsubmit = async (e) => {
     const lines = [`yt-dlp:  ${r.ytdlp}`, `ffmpeg:  ${r.ffmpeg}`];
     if (url) {
       lines.push('');
-      if (r.ok) lines.push(`✅ Works (${r.seconds}s)`, `Title:   ${r.title}`, `Channel: ${r.channel}`,
+      if (r.ok && r.upcoming) lines.push('⏳ Upcoming stream: found, not live yet', `Title:   ${r.title}`, `Channel: ${r.channel}`,
+        `Starts:  ${r.startsAt ? fmtTime(r.startsAt) : 'unknown'}`, '', 'You can schedule it now: the restream waits until it goes live.');
+      else if (r.ok) lines.push(`✅ Works (${r.seconds}s)`, `Title:   ${r.title}`, `Channel: ${r.channel}`,
         `Live:    ${r.isLive ? 'yes' : 'no'}`, `Format:  ${r.format}`, `Media URL check: ${r.mediaReachable ?? 'n/a'}`);
       else lines.push(`❌ Failed${r.seconds ? ` (${r.seconds}s)` : ''}`, r.error, ...(r.hint ? ['', 'Hint: ' + r.hint] : []));
     }
